@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบสำรวจการเข้าร่วมกิจกรรมนักศึกษา</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #eef2f6; color: #0f172a; }
+    .option-card:has(input:checked) {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      box-shadow: 0 0 0 1px #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-gradient-to-r from-indigo-800 via-blue-800 to-indigo-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+      <div>
+        <span id="syncStatusBadge" class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 mb-1">
+          สถานะ: กำลังเชื่อมต่อข้อมูล...
+        </span>
+        <h1 id="headerTitle" class="text-lg sm:text-xl font-bold">
+          สำรวจการเข้าร่วมกิจกรรมกีฬาสี และ งานเลี้ยงสังสรรค์ปีใหม่
+        </h1>
+        <p id="headerSubtitle" class="text-blue-200 text-xs sm:text-sm mt-0.5">
+          วันพฤหัสบดีที่ 24 ธันวาคม 2569
+        </p>
+      </div>
+
+      <!-- ปุ่มจัดการระบบ -->
+      <button type="button" id="btnAdminToggle"
+        onclick="document.getElementById('studentView').style.display='none'; document.getElementById('adminView').style.display='none'; document.getElementById('adminLoginView').style.display='block';"
+        class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-4 py-2.5 rounded-xl shadow cursor-pointer shrink-0 transition">
+        ⚙️ จัดการระบบ
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 1. หน้าหลักนักศึกษา ==================== -->
+    <div id="studentView" style="display: block;" class="space-y-6">
+      <div id="promoBannerWrapper" style="display: none;" class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border-2 border-slate-200 overflow-hidden">
+        <img id="promoBannerImg" src="" alt="ภาพประชาสัมพันธ์" class="w-full max-h-[420px] object-contain mx-auto block" />
+      </div>
+
+      <!-- ส่วนที่ 1: ค้นหาข้อมูลนักศึกษา -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-300/80 p-6 max-w-2xl mx-auto">
+        <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">1</span>
+          <span>ค้นหาข้อมูลนักศึกษา</span>
+        </h2>
+        <form onsubmit="searchStudent(event)" class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="inputStid" inputmode="numeric" placeholder="กรอกรหัสนักศึกษา (เช่น 38514)"
+            class="flex-1 px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-base font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition" required />
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm cursor-pointer transition">
+            ตรวจสอบข้อมูล
+          </button>
+        </form>
+        <div id="notFoundAlert" style="display: none;" class="mt-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-700 text-sm font-medium">
+          ไม่พบรหัสนักศึกษานี้ในระบบ กรุณาตรวจสอบตัวเลขอีกครั้ง
+        </div>
+      </section>
+
+      <div id="studentSurveyContainer" style="display: none;" class="max-w-2xl mx-auto space-y-6">
+        <!-- ส่วนที่ 2: ข้อมูลนักศึกษา (รวมชื่อ-นามสกุลในคอลัมน์เดียวกัน) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-300/80 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">2</span>
+              <span>ข้อมูลนักศึกษา</span>
+            </h2>
+            <span id="alreadySubmittedBadge" style="display: none;" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+              ✓ เคยบันทึกข้อมูลแล้ว (แก้ไขได้)
+            </span>
+          </div>
+          <div id="studentProfileGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- ส่วนที่ 3: แบบสำรวจ (ตัวเลือก 1 คอลัมน์ + ช่องกรอกชัดเจน) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-300/80 p-6">
+          <h2 class="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">3</span>
+            <span>แบบสำรวจการเข้าร่วมกิจกรรม</span>
+          </h2>
+          <form id="surveyForm" onsubmit="saveStudentSurveyDirectly(event)" class="space-y-6">
+            <div id="surveyQuestionsContainer" class="space-y-6"></div>
+            <div class="pt-4 border-t border-slate-200 flex gap-3 justify-end">
+              <button type="button" onclick="resetStudentSearch()" class="px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm cursor-pointer transition">
+                ยกเลิก
+              </button>
+              <button type="submit" id="btnSubmitSurvey" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm cursor-pointer transition">
+                บันทึกแบบสำรวจ
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== 2. หน้าเข้าสู่ระบบผู้ดูแล ==================== -->
+    <div id="adminLoginView" style="display: none;" class="max-w-md mx-auto bg-white rounded-2xl shadow-lg border-2 border-indigo-500 p-6 sm:p-8 space-y-5">
+      <div class="border-b border-slate-200 pb-3">
+        <h3 class="font-bold text-slate-800 text-lg">🔐 เข้าสู่หน้าจัดการระบบ</h3>
+        <p class="text-xs text-slate-500 mt-1">กรอกรหัสผ่านผู้ดูแลระบบเพื่อดำเนินการต่อ</p>
+      </div>
+
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-4">
+        <input type="password" id="adminPasswordInput" placeholder="กรอกรหัสผ่าน..."
+          class="w-full px-4 py-3 rounded-xl bg-white border-2 border-slate-300 text-center text-lg tracking-widest focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100" required />
+        <p id="passwordErrorMsg" style="display: none;" class="text-xs text-rose-600 text-center font-semibold bg-rose-50 border border-rose-200 py-2 rounded-lg">
+          รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+        </p>
+        <div class="flex gap-2.5">
+          <button type="button"
+            onclick="document.getElementById('adminLoginView').style.display='none'; document.getElementById('studentView').style.display='block';"
+            class="flex-1 py-2.5 rounded-xl border-2 border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 cursor-pointer">
+            ย้อนกลับ
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">
+            เข้าสู่ระบบ
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ==================== 3. หน้าจัดการระบบ (ADMIN) ==================== -->
+    <div id="adminView" style="display: none;" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-300 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <span class="text-xs font-bold text-indigo-600">ADMINISTRATOR CONSOLE</span>
+            <h2 class="text-xl font-bold text-slate-800">ระบบจัดการแบบสำรวจและรายงานผล</h2>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-medium cursor-pointer">
+              🔄 ดึงข้อมูลล่าสุด
+            </button>
+            <button type="button" onclick="exitAdminMode()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs sm:text-sm font-medium cursor-pointer">
+              ออกจากระบบ
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4">
+          <button type="button" onclick="switchAdminTab('dashboard')" id="tabBtn-dashboard" class="admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">Dashboard สรุปผล</button>
+          <button type="button" onclick="switchAdminTab('reports')" id="tabBtn-reports" class="admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-100 text-slate-600 cursor-pointer">รายงานระดับชั้น/ห้อง</button>
+          <button type="button" onclick="switchAdminTab('surveyConfig')" id="tabBtn-surveyConfig" class="admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-100 text-slate-600 cursor-pointer">จัดการหัวข้อ Survey</button>
+          <button type="button" onclick="switchAdminTab('systemSettings')" id="tabBtn-systemSettings" class="admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-100 text-slate-600 cursor-pointer">ตั้งค่าคอลัมน์ & Sheet</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <div id="adminTab-dashboard" class="admin-tab-content space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-300">
+            <div class="text-slate-500 text-xs">นักศึกษาทั้งหมด</div>
+            <div id="statTotalStudents" class="text-3xl font-bold text-slate-800 mt-1">0</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-300">
+            <div class="text-slate-500 text-xs">ตอบแบบสำรวจแล้ว</div>
+            <div id="statResponded" class="text-3xl font-bold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-300">
+            <div class="text-slate-500 text-xs">ยังไม่ตอบแบบสำรวจ</div>
+            <div id="statPending" class="text-3xl font-bold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-300">
+            <div class="text-slate-500 text-xs">อัตราการตอบกลับ</div>
+            <div id="statRate" class="text-3xl font-bold text-indigo-600 mt-1">0%</div>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-300">
+          <h3 class="font-bold text-slate-800 mb-3">ความคืบหน้าแยกตามระดับชั้น</h3>
+          <div id="dashboardLevelBreakdown" class="grid grid-cols-1 sm:grid-cols-5 gap-3"></div>
+        </div>
+        <div id="dashboardQuestionsCharts" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+      </div>
+
+      <!-- TAB 2: REPORTS -->
+      <div id="adminTab-reports" style="display: none;" class="admin-tab-content bg-white p-6 rounded-2xl border border-slate-300 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-800">รายงานสรุปผลแยกตามระดับชั้นและห้องเรียน</h3>
+          <button type="button" onclick="exportReportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium cursor-pointer">Export (.CSV)</button>
+        </div>
+        <div class="flex flex-wrap gap-2" id="reportLevelFilters">
+          <button type="button" onclick="setReportLevel('ALL')" data-level="ALL" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-indigo-600 text-white cursor-pointer">ทั้งหมด</button>
+          <button type="button" onclick="setReportLevel('ปวช.1')" data-level="ปวช.1" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer">ปวช.1</button>
+          <button type="button" onclick="setReportLevel('ปวช.2')" data-level="ปวช.2" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer">ปวช.2</button>
+          <button type="button" onclick="setReportLevel('ปวช.3')" data-level="ปวช.3" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer">ปวช.3</button>
+          <button type="button" onclick="setReportLevel('ปวส.1')" data-level="ปวส.1" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer">ปวส.1</button>
+          <button type="button" onclick="setReportLevel('ปวส.2')" data-level="ปวส.2" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer">ปวส.2</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select id="reportRoomSelect" onchange="renderReportTable()" class="px-3 py-2 rounded-xl border-2 border-slate-300 bg-white text-sm"><option value="ALL">ทุกห้องเรียน</option></select>
+          <select id="reportStatusSelect" onchange="renderReportTable()" class="px-3 py-2 rounded-xl border-2 border-slate-300 bg-white text-sm">
+            <option value="ALL">ทั้งหมด</option>
+            <option value="SUBMITTED">เฉพาะผู้ที่ตอบแล้ว</option>
+            <option value="PENDING">เฉพาะผู้ที่ยังไม่ตอบ</option>
+          </select>
+          <input type="text" id="reportSearchInput" oninput="renderReportTable()" placeholder="ค้นหารหัส / ชื่อ..." class="px-3 py-2 rounded-xl border-2 border-slate-300 bg-white text-sm" />
+        </div>
+        <div id="reportSummaryBar" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-sm"></div>
+        <div class="overflow-x-auto border border-slate-300 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead><tr id="reportTableHead" class="bg-slate-100 border-b border-slate-300 font-semibold"></tr></thead>
+            <tbody id="reportTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: SURVEY CONFIG -->
+      <div id="adminTab-surveyConfig" style="display: none;" class="admin-tab-content bg-white p-6 rounded-2xl border border-slate-300 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <h3 class="text-lg font-bold text-slate-800">จัดการหัวข้อแบบสำรวจ (ชีต SurveyConfig)</h3>
+          <button type="button" onclick="openQuestionEditor()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium cursor-pointer">+ เพิ่มหัวข้อสำรวจใหม่</button>
+        </div>
+        <div id="inlineQuestionEditor" style="display: none;" class="p-5 rounded-xl bg-indigo-50 border-2 border-indigo-300 space-y-3">
+          <h4 id="qEditorTitle" class="font-bold text-indigo-900">เพิ่มหัวข้อแบบสำรวจ</h4>
+          <form onsubmit="saveQuestionItem(event)" class="space-y-3">
+            <input type="hidden" id="editQId" />
+            <input type="text" id="editQText" placeholder="หัวข้อคำถาม..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm" required />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="editQType" onchange="toggleOptionsInputVisibility()" class="px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm">
+                <option value="radio">เลือกได้ 1 ข้อ (Radio)</option>
+                <option value="select">เมนูเลื่อนลง (Dropdown)</option>
+                <option value="checkbox">เลือกได้หลายข้อ (Checkbox)</option>
+                <option value="text">พิมพ์ข้อความอิสระ (Text)</option>
+              </select>
+              <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="editQRequired" checked /> บังคับตอบคำถามนี้</label>
+            </div>
+            <div id="editQOptionsWrapper">
+              <textarea id="editQOptions" rows="3" placeholder="ตัวเลือก (บรรทัดละ 1 ข้อ)" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm"></textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="document.getElementById('inlineQuestionEditor').style.display='none';" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm cursor-pointer">ยกเลิก</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer">บันทึกหัวข้อ</button>
+            </div>
+          </form>
+        </div>
+        <div id="adminQuestionsList" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 4: SYSTEM SETTINGS -->
+      <div id="adminTab-systemSettings" style="display: none;" class="admin-tab-content space-y-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-300 space-y-4">
+          <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-3">แก้ไขข้อความส่วนหัว และ ภาพประชาสัมพันธ์ (ชีต Header)</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">บรรทัดที่ 1 (เซลล์ A1)</label>
+              <input type="text" id="editHeaderTitle" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">บรรทัดที่ 2 (เซลล์ A2)</label>
+              <input type="text" id="editHeaderSubtitle" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ภาพประชาสัมพันธ์กิจกรรม (เซลล์ A3 - วาง URL หรืออัปโหลด)</label>
+              <div class="flex gap-2 mb-2">
+                <input type="file" id="bannerFileInput" accept="image/*" onchange="handleBannerFileUpload(event)" class="text-xs" />
+                <button type="button" onclick="clearBannerImage()" class="px-2.5 py-1 rounded bg-rose-50 text-rose-600 border border-rose-200 text-xs cursor-pointer">ลบภาพ</button>
+              </div>
+              <input type="text" id="editHeaderBannerUrl" oninput="previewBannerInput()" placeholder="URL รูปภาพ..." class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm" />
+              <div id="adminBannerPreviewBox" style="display: none;" class="mt-2 p-2 bg-slate-50 rounded-xl border border-slate-300">
+                <img id="adminBannerPreviewImg" src="" class="max-h-48 mx-auto object-contain" />
+              </div>
+            </div>
+            <button type="button" id="btnSaveHeader" onclick="saveHeaderConfig()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium cursor-pointer">
+              บันทึก Header & ภาพลง Google Sheet
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-300 space-y-4">
+          <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-3">กำหนดคอลัมน์ข้อมูลนักศึกษาที่จะแสดง (ชีต data)</h3>
+          <div id="columnToggleGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <button type="button" id="btnSaveColumns" onclick="saveColumnSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-medium cursor-pointer">
+            บันทึกการตั้งค่าคอลัมน์ลง Sheet
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const FALLBACK_API_URL = 'https://script.google.com/macros/s/AKfycbxE3yUfsu4FJIIcCUOGoHqa4CP2oaHNkUZZ4Diufbb9j7rhV79rqW3h6IsMCwpcDw/exec';
+    const COLUMN_META = [
+      { key: 'stid', label: 'รหัสนักศึกษา (stid)' },
+      { key: 'prefix', label: 'คำนำหน้า (prefix)' },
+      { key: 'name', label: 'ชื่อ (name)' },
+      { key: 'surname', label: 'นามสกุล (surname)' },
+      { key: 'no', label: 'เลขที่ (no)' },
+      { key: 'dateofbirth', label: 'วันเกิด (dateofbirth)' },
+      { key: 'nickname', label: 'ชื่อเล่น (nickname)' },
+      { key: 'room', label: 'ห้องเรียน (room)' },
+      { key: 'moblie', label: 'เบอร์โทรศัพท์ (moblie)' }
+    ];
+
+    let appState = {
+      header: { title: 'สำรวจการเข้าร่วมกิจกรรมกีฬาสี และ งานเลี้ยงสังสรรค์ปีใหม่', subtitle: 'วันพฤหัสบดีที่ 24 ธันวาคม 2569', bannerUrl: '' },
+      visibleColumns: { stid: true, prefix: true, name: true, surname: true, no: true, dateofbirth: false, nickname: true, room: true, moblie: false },
+      students: [],
+      questions: [
+        { id: 'q1', text: 'ความประสงค์ในการเข้าร่วมกิจกรรมกีฬาสี (ช่วงกลางวัน)', type: 'radio', options: ['เข้าร่วมกิจกรรม', 'ไม่สะดวกเข้าร่วมกิจกรรม'], required: true },
+        { id: 'q2', text: 'ความประสงค์ในการเข้าร่วมงานเลี้ยงสังสรรค์ปีใหม่ (ช่วงเย็น)', type: 'radio', options: ['เข้าร่วมงานเลี้ยง', 'ไม่สะดวกเข้าร่วมงานเลี้ยง'], required: true },
+        { id: 'q3', text: 'ประเภทอาหารที่ต้องการ (สำหรับงานเลี้ยงสังสรรค์)', type: 'select', options: ['อาหารทั่วไป', 'อาหารอิสลาม (ฮาลาล)', 'มังสวิรัติ / เจ', 'ไม่รับอาหาร'], required: true },
+        { id: 'q4', text: 'หมายเหตุเพิ่มเติม / อาการแพ้อาหาร (ถ้ามี)', type: 'text', options: [], required: false }
+      ],
+      responses: []
+    };
+
+    let currentStudent = null;
+    let isAdminLoggedIn = false;
+    let selectedReportLevel = 'ALL';
+
+    function isGasEnvironment() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function normalizeImageUrl(url) {
+      if (!url) return '';
+      const trimmed = url.trim();
+      const driveMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (trimmed.includes('drive.google.com') && driveMatch && driveMatch[1]) {
+        return 'https://lh3.googleusercontent.com/d/' + driveMatch[1];
+      }
+      return trimmed;
+    }
+
+    function renderHeaderUI() {
+      document.getElementById('headerTitle').textContent = appState.header.title || 'แบบสำรวจการเข้าร่วมกิจกรรม';
+      document.getElementById('headerSubtitle').textContent = appState.header.subtitle || '';
+      const bannerWrapper = document.getElementById('promoBannerWrapper');
+      const bannerImg = document.getElementById('promoBannerImg');
+      const resolvedUrl = normalizeImageUrl(appState.header.bannerUrl);
+      if (resolvedUrl) {
+        bannerImg.src = resolvedUrl;
+        bannerWrapper.style.display = 'block';
+      } else {
+        bannerImg.src = '';
+        bannerWrapper.style.display = 'none';
+      }
+    }
+
+    function applyLoadedData(data, showNotify) {
+      if (!data || data.status !== 'success') return;
+      if (data.header) {
+        appState.header.title = data.header.title || appState.header.title;
+        appState.header.subtitle = data.header.subtitle || '';
+        appState.header.bannerUrl = data.header.bannerUrl || '';
+      }
+      if (Array.isArray(data.students)) appState.students = data.students;
+      if (Array.isArray(data.questions) && data.questions.length > 0) appState.questions = data.questions;
+      if (Array.isArray(data.responses)) appState.responses = data.responses;
+      if (data.visibleColumns) appState.visibleColumns = data.visibleColumns;
+
+      renderHeaderUI();
+      document.getElementById('syncStatusBadge').textContent = 'เชื่อมต่อ Sheet แล้ว (' + appState.students.length + ' คน)';
+
+      if (isAdminLoggedIn) {
+        populateSystemSettingsForm();
+        renderDashboard();
+        populateRoomDropdown();
+        renderReportTable();
+        renderAdminQuestionsList();
+      }
+      if (showNotify) alert('ซิงค์ข้อมูลสำเร็จ (นักศึกษา ' + appState.students.length + ' คน)');
+    }
+
+    function syncFromGoogleSheet(showNotify) {
+      if (isGasEnvironment()) {
+        google.script.run
+          .withSuccessHandler(function(jsonStr) {
+            const data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+            applyLoadedData(data, showNotify);
+          })
+          .withFailureHandler(function(err) {
+            document.getElementById('syncStatusBadge').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+          })
+          .getRawDataObject();
+      } else {
+        fetch(FALLBACK_API_URL + '?api=1&t=' + Date.now())
+          .then(res => res.json())
+          .then(data => applyLoadedData(data, showNotify))
+          .catch(err => console.error(err));
+      }
+    }
+
+    function saveDataToSheet(payloadObj, onSuccess, onError) {
+      if (isGasEnvironment()) {
+        google.script.run
+          .withSuccessHandler(function() {
+            syncFromGoogleSheet(false);
+            if (onSuccess) onSuccess();
+          })
+          .withFailureHandler(function(err) {
+            if (onError) onError(err);
+          })
+          .processClientAction(JSON.stringify(payloadObj));
+      } else {
+        fetch(FALLBACK_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj)
+        })
+          .then(r => r.json())
+          .then(json => {
+            if (json.status !== 'success') throw new Error(json.message || 'บันทึกไม่สำเร็จ');
+            syncFromGoogleSheet(false);
+            if (onSuccess) onSuccess();
+          })
+          .catch(err => { if (onError) onError(err); });
+      }
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const val = document.getElementById('adminPasswordInput').value.trim();
+      if (val === 'saha1952') {
+        isAdminLoggedIn = true;
+        document.getElementById('passwordErrorMsg').style.display = 'none';
+        document.getElementById('adminLoginView').style.display = 'none';
+        document.getElementById('studentView').style.display = 'none';
+        document.getElementById('adminView').style.display = 'block';
+        populateSystemSettingsForm();
+        switchAdminTab('dashboard');
+      } else {
+        document.getElementById('passwordErrorMsg').style.display = 'block';
+      }
+    }
+
+    function exitAdminMode() {
+      isAdminLoggedIn = false;
+      document.getElementById('adminView').style.display = 'none';
+      document.getElementById('adminLoginView').style.display = 'none';
+      document.getElementById('studentView').style.display = 'block';
+      resetStudentSearch();
+    }
+
+    function searchStudent(e) {
+      e.preventDefault();
+      const query = document.getElementById('inputStid').value.trim();
+      const found = appState.students.find(s => String(s.stid).trim() === query);
+      if (!found) {
+        document.getElementById('notFoundAlert').style.display = 'block';
+        document.getElementById('studentSurveyContainer').style.display = 'none';
+        currentStudent = null;
+        return;
+      }
+      document.getElementById('notFoundAlert').style.display = 'none';
+      currentStudent = found;
+      renderStudentProfile(found);
+      renderSurveyForm(found);
+      document.getElementById('studentSurveyContainer').style.display = 'block';
+    }
+
+    // รวมชื่อ + นามสกุล อยู่ในคอลัมน์เดียวกัน
+    function renderStudentProfile(student) {
+      const grid = document.getElementById('studentProfileGrid');
+      grid.innerHTML = '';
+
+      // 1. แสดงรหัสนักศึกษา (หากเปิดใช้งาน)
+      if (appState.visibleColumns.stid) {
+        grid.innerHTML += `
+          <div class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-3">
+            <div class="text-xs font-medium text-slate-500">รหัสนักศึกษา</div>
+            <div class="text-base font-bold text-slate-900 mt-0.5">${escapeHtml(student.stid || '-')}</div>
+          </div>`;
+      }
+
+      // 2. รวมคำนำหน้า + ชื่อ + นามสกุล ไว้ในช่องเดียวกัน
+      if (appState.visibleColumns.prefix || appState.visibleColumns.name || appState.visibleColumns.surname) {
+        const prefixPart = appState.visibleColumns.prefix ? (student.prefix || '') : '';
+        const namePart = appState.visibleColumns.name ? (student.name || '') : '';
+        const surnamePart = appState.visibleColumns.surname ? (student.surname || '') : '';
+        const combinedFullname = `${prefixPart}${namePart} ${surnamePart}`.trim() || '-';
+
+        grid.innerHTML += `
+          <div class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-3">
+            <div class="text-xs font-medium text-slate-500">ชื่อ - นามสกุล</div>
+            <div class="text-base font-bold text-slate-900 mt-0.5">${escapeHtml(combinedFullname)}</div>
+          </div>`;
+      }
+
+      // 3. แสดงคอลัมน์อื่นๆ ที่เปิดใช้งาน (ยกเว้น stid, prefix, name, surname ที่แสดงไปแล้ว)
+      const skipKeys = new Set(['stid', 'prefix', 'name', 'surname']);
+      COLUMN_META.forEach(col => {
+        if (!skipKeys.has(col.key) && appState.visibleColumns[col.key]) {
+          grid.innerHTML += `
+            <div class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-3">
+              <div class="text-xs font-medium text-slate-500">${col.label.split(' (')[0]}</div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${escapeHtml(student[col.key] || '-')}</div>
+            </div>`;
+        }
+      });
+
+      const existing = appState.responses.find(r => String(r.stid) === String(student.stid));
+      document.getElementById('alreadySubmittedBadge').style.display = existing ? 'inline-block' : 'none';
+    }
+
+    // ตัวเลือกเรียงเป็น 1 คอลัมน์ และปรับขอบช่องกรอกข้อมูลให้ชัดเจน
+    function renderSurveyForm(student) {
+      const container = document.getElementById('surveyQuestionsContainer');
+      container.innerHTML = '';
+      const existing = appState.responses.find(r => String(r.stid) === String(student.stid));
+      const prevAnswers = existing ? existing.answers : {};
+
+      appState.questions.forEach((q, idx) => {
+        const savedVal = prevAnswers[q.id];
+        let inputHtml = '';
+
+        if (q.type === 'radio') {
+          inputHtml = '<div class="grid grid-cols-1 gap-2.5 mt-3">';
+          q.options.forEach((opt, oIdx) => {
+            const checked = savedVal === opt ? 'checked' : '';
+            inputHtml += `
+              <label class="option-card flex items-center gap-3 p-3.5 rounded-xl bg-white border-2 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 cursor-pointer transition">
+                <input type="radio" name="q_${q.id}" value="${escapeHtml(opt)}" ${checked} ${q.required && oIdx === 0 ? 'required' : ''} class="w-4 h-4 accent-indigo-600 shrink-0" />
+                <span class="text-sm sm:text-base font-medium text-slate-800">${escapeHtml(opt)}</span>
+              </label>`;
+          });
+          inputHtml += '</div>';
+        } else if (q.type === 'checkbox') {
+          const arrVal = Array.isArray(savedVal) ? savedVal : [];
+          inputHtml = '<div class="grid grid-cols-1 gap-2.5 mt-3">';
+          q.options.forEach(opt => {
+            const checked = arrVal.includes(opt) ? 'checked' : '';
+            inputHtml += `
+              <label class="option-card flex items-center gap-3 p-3.5 rounded-xl bg-white border-2 border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 cursor-pointer transition">
+                <input type="checkbox" name="q_${q.id}" value="${escapeHtml(opt)}" ${checked} class="w-4 h-4 accent-indigo-600 rounded shrink-0" />
+                <span class="text-sm sm:text-base font-medium text-slate-800">${escapeHtml(opt)}</span>
+              </label>`;
+          });
+          inputHtml += '</div>';
+        } else if (q.type === 'select') {
+          inputHtml = `
+            <select name="q_${q.id}" ${q.required ? 'required' : ''}
+              class="mt-3 w-full px-4 py-3 rounded-xl bg-white border-2 border-slate-300 text-sm sm:text-base font-medium text-slate-800 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition">
+              <option value="">-- กรุณาเลือกตัวเลือก --</option>
+              ${q.options.map(opt => `<option value="${escapeHtml(opt)}" ${savedVal === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+            </select>`;
+        } else {
+          inputHtml = `
+            <input type="text" name="q_${q.id}" value="${escapeHtml(savedVal || '')}" ${q.required ? 'required' : ''} placeholder="พิมพ์ข้อความคำตอบที่นี่..."
+              class="mt-3 w-full px-4 py-3 rounded-xl bg-white border-2 border-slate-300 text-sm sm:text-base font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition" />`;
+        }
+
+        container.innerHTML += `
+          <div class="pb-5 border-b border-slate-200 last:border-none last:pb-0">
+            <label class="block text-base font-bold text-slate-800">
+              ${idx + 1}. ${escapeHtml(q.text)} ${q.required ? '<span class="text-rose-500">*</span>' : ''}
+            </label>
+            ${inputHtml}
+          </div>`;
+      });
+    }
+
+    function saveStudentSurveyDirectly(e) {
+      e.preventDefault();
+      if (!currentStudent) return;
+      const form = document.getElementById('surveyForm');
+      const answers = {};
+      for (const q of appState.questions) {
+        if (q.type === 'checkbox') {
+          const vals = Array.from(form.querySelectorAll('input[name="q_' + q.id + '"]:checked')).map(n => n.value);
+          if (q.required && vals.length === 0) { alert('กรุณาเลือกคำตอบอย่างน้อย 1 ข้อ'); return; }
+          answers[q.id] = vals;
+        } else {
+          const el = form.querySelector('[name="q_' + q.id + '"]' + (q.type === 'radio' ? ':checked' : ''));
+          answers[q.id] = el ? el.value.trim() : '';
+        }
+      }
+      if (!confirm('ยืนยันการบันทึกข้อมูลแบบสำรวจใช่หรือไม่?')) return;
+
+      const btn = document.getElementById('btnSubmitSurvey');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const fullname = ((currentStudent.prefix || '') + (currentStudent.name || '') + ' ' + (currentStudent.surname || '')).trim();
+      const record = {
+        timestamp: new Date().toISOString(),
+        stid: String(currentStudent.stid),
+        fullname: fullname,
+        level: extractLevel(currentStudent.room),
+        room: currentStudent.room || '',
+        answers: answers
+      };
+
+      saveDataToSheet(
+        { action: 'submitResponse', data: record },
+        function() {
+          btn.disabled = false;
+          btn.textContent = 'บันทึกแบบสำรวจ';
+          alert('บันทึกข้อมูลเรียบร้อยแล้ว!');
+          resetStudentSearch();
+        },
+        function(err) {
+          btn.disabled = false;
+          btn.textContent = 'บันทึกแบบสำรวจ';
+          alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+      );
+    }
+
+    function resetStudentSearch() {
+      document.getElementById('inputStid').value = '';
+      document.getElementById('studentSurveyContainer').style.display = 'none';
+      document.getElementById('notFoundAlert').style.display = 'none';
+      currentStudent = null;
+    }
+
+    function switchAdminTab(tabName) {
+      document.querySelectorAll('.admin-tab-content').forEach(el => el.style.display = 'none');
+      document.getElementById('adminTab-' + tabName).style.display = 'block';
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.className = 'admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-100 text-slate-600 cursor-pointer';
+      });
+      document.getElementById('tabBtn-' + tabName).className = 'admin-tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer';
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'reports') { populateRoomDropdown(); setReportLevel(selectedReportLevel); }
+      if (tabName === 'surveyConfig') renderAdminQuestionsList();
+      if (tabName === 'systemSettings') populateSystemSettingsForm();
+    }
+
+    function populateSystemSettingsForm() {
+      document.getElementById('editHeaderTitle').value = appState.header.title || '';
+      document.getElementById('editHeaderSubtitle').value = appState.header.subtitle || '';
+      document.getElementById('editHeaderBannerUrl').value = appState.header.bannerUrl || '';
+      previewBannerInput();
+
+      const grid = document.getElementById('columnToggleGrid');
+      grid.innerHTML = '';
+      COLUMN_META.forEach(col => {
+        const checked = appState.visibleColumns[col.key] ? 'checked' : '';
+        grid.innerHTML += '<label class="flex items-center justify-between p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer"><span class="text-sm font-medium">' + col.label + '</span><input type="checkbox" data-col-key="' + col.key + '" ' + checked + ' class="w-4 h-4 accent-indigo-600" /></label>';
+      });
+    }
+
+    function previewBannerInput() {
+      const resolved = normalizeImageUrl(document.getElementById('editHeaderBannerUrl').value.trim());
+      const box = document.getElementById('adminBannerPreviewBox');
+      const img = document.getElementById('adminBannerPreviewImg');
+      if (resolved) { img.src = resolved; box.style.display = 'block'; }
+      else { img.src = ''; box.style.display = 'none'; }
+    }
+
+    function clearBannerImage() {
+      document.getElementById('editHeaderBannerUrl').value = '';
+      previewBannerInput();
+    }
+
+    function handleBannerFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let maxWidth = 650;
+          let quality = 0.65;
+          let dataUrl = '';
+
+          while (maxWidth >= 250) {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            dataUrl = canvas.toDataURL('image/jpeg', quality);
+            if (dataUrl.length <= 48000) break;
+            if (quality > 0.4) quality -= 0.15;
+            else { maxWidth -= 100; quality = 0.6; }
+          }
+
+          if (dataUrl.length > 48000) {
+            alert('ไฟล์ภาพมีความละเอียดสูงเกินไป กรุณาฝากรูปบน Google Drive แล้วนำลิงก์มาวางแทน');
+            return;
+          }
+          document.getElementById('editHeaderBannerUrl').value = dataUrl;
+          previewBannerInput();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveHeaderConfig() {
+      const btn = document.getElementById('btnSaveHeader');
+      btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+      const newHeader = {
+        title: document.getElementById('editHeaderTitle').value.trim(),
+        subtitle: document.getElementById('editHeaderSubtitle').value.trim(),
+        bannerUrl: document.getElementById('editHeaderBannerUrl').value.trim()
+      };
+      saveDataToSheet({ action: 'updateHeader', header: newHeader },
+        function() { btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet'; alert('บันทึกเรียบร้อยแล้ว'); },
+        function(err) { btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet'; alert('ผิดพลาด: ' + err.message); }
+      );
+    }
+
+    function saveColumnSettings() {
+      const btn = document.getElementById('btnSaveColumns');
+      btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+      const newCols = {};
+      document.querySelectorAll('#columnToggleGrid input[type="checkbox"]').forEach(cb => newCols[cb.dataset.colKey] = cb.checked);
+      saveDataToSheet({ action: 'updateSettings', visibleColumns: newCols },
+        function() { btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet'; alert('บันทึกเรียบร้อยแล้ว'); },
+        function(err) { btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet'; alert('ผิดพลาด: ' + err.message); }
+      );
+    }
+
+    function renderAdminQuestionsList() {
+      const list = document.getElementById('adminQuestionsList');
+      list.innerHTML = '';
+      appState.questions.forEach((q, idx) => {
+        list.innerHTML += '<div class="p-4 rounded-xl border border-slate-300 bg-slate-50 flex justify-between items-center gap-3"><div><div class="font-bold">ข้อ ' + (idx + 1) + ': ' + escapeHtml(q.text) + '</div><div class="text-xs text-slate-500">' + (q.options || []).join(' | ') + '</div></div><div class="flex gap-2"><button type="button" onclick="openQuestionEditor(\'' + q.id + '\')" class="px-3 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">แก้ไข</button><button type="button" onclick="deleteQuestion(\'' + q.id + '\')" class="px-3 py-1 rounded bg-rose-50 text-rose-600 border border-rose-200 text-xs cursor-pointer">ลบ</button></div></div>';
+      });
+    }
+
+    function openQuestionEditor(qId) {
+      if (qId) {
+        const q = appState.questions.find(i => i.id === qId);
+        document.getElementById('qEditorTitle').textContent = 'แก้ไขหัวข้อแบบสำรวจ';
+        document.getElementById('editQId').value = q.id;
+        document.getElementById('editQText').value = q.text;
+        document.getElementById('editQType').value = q.type;
+        document.getElementById('editQRequired').checked = q.required;
+        document.getElementById('editQOptions').value = (q.options || []).join('\n');
+      } else {
+        document.getElementById('qEditorTitle').textContent = 'เพิ่มหัวข้อแบบสำรวจใหม่';
+        document.getElementById('editQId').value = '';
+        document.getElementById('editQText').value = '';
+        document.getElementById('editQType').value = 'radio';
+        document.getElementById('editQRequired').checked = true;
+        document.getElementById('editQOptions').value = '';
+      }
+      toggleOptionsInputVisibility();
+      document.getElementById('inlineQuestionEditor').style.display = 'block';
+    }
+
+    function toggleOptionsInputVisibility() {
+      document.getElementById('editQOptionsWrapper').style.display = document.getElementById('editQType').value === 'text' ? 'none' : 'block';
+    }
+
+    function saveQuestionItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('editQId').value || ('q_' + Date.now());
+      const text = document.getElementById('editQText').value.trim();
+      const type = document.getElementById('editQType').value;
+      const required = document.getElementById('editQRequired').checked;
+      const options = type === 'text' ? [] : document.getElementById('editQOptions').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const newObj = { id, text, type, options, required };
+      const idx = appState.questions.findIndex(q => q.id === id);
+      if (idx >= 0) appState.questions[idx] = newObj; else appState.questions.push(newObj);
+      document.getElementById('inlineQuestionEditor').style.display = 'none';
+      renderAdminQuestionsList();
+      saveDataToSheet({ action: 'updateQuestions', questions: appState.questions }, function() { alert('บันทึกหัวข้อเรียบร้อย'); });
+    }
+
+    function deleteQuestion(qId) {
+      if (!confirm('ยืนยันการลบหัวข้อนี้?')) return;
+      appState.questions = appState.questions.filter(q => q.id !== qId);
+      renderAdminQuestionsList();
+      saveDataToSheet({ action: 'updateQuestions', questions: appState.questions }, function() { alert('ลบเรียบร้อย'); });
+    }
+
+    function renderDashboard() {
+      const total = appState.students.length;
+      const validStids = new Set(appState.students.map(s => String(s.stid)));
+      const respondedCount = appState.responses.filter(r => validStids.has(String(r.stid))).length;
+      document.getElementById('statTotalStudents').textContent = total;
+      document.getElementById('statResponded').textContent = respondedCount;
+      document.getElementById('statPending').textContent = Math.max(0, total - respondedCount);
+      document.getElementById('statRate').textContent = (total > 0 ? ((respondedCount / total) * 100).toFixed(1) : '0.0') + '%';
+
+      const levels = ['ปวช.1', 'ปวช.2', 'ปวช.3', 'ปวส.1', 'ปวส.2'];
+      const lvlBox = document.getElementById('dashboardLevelBreakdown');
+      lvlBox.innerHTML = '';
+      levels.forEach(lvl => {
+        const stu = appState.students.filter(s => extractLevel(s.room) === lvl);
+        const resp = stu.filter(s => appState.responses.some(r => String(r.stid) === String(s.stid)));
+        const pct = stu.length > 0 ? Math.round((resp.length / stu.length) * 100) : 0;
+        lvlBox.innerHTML += '<div class="p-3 rounded-xl bg-slate-50 border border-slate-300"><div class="flex justify-between font-bold"><span>' + lvl + '</span><span class="text-indigo-600">' + pct + '%</span></div><div class="text-xs text-slate-500 mt-1">ตอบแล้ว ' + resp.length + ' / ' + stu.length + '</div></div>';
+      });
+
+      const chartsBox = document.getElementById('dashboardQuestionsCharts');
+      chartsBox.innerHTML = '';
+      appState.questions.forEach((q, qIdx) => {
+        if (q.type === 'text') return;
+        const counts = {};
+        (q.options || []).forEach(opt => counts[opt] = 0);
+        appState.responses.forEach(r => {
+          const ans = r.answers[q.id];
+          if (Array.isArray(ans)) ans.forEach(a => { if (counts[a] !== undefined) counts[a]++; });
+          else if (ans && counts[ans] !== undefined) counts[ans]++;
+        });
+        let bars = '';
+        Object.entries(counts).forEach(([opt, c]) => {
+          bars += '<div class="flex justify-between text-sm py-1.5 border-b border-slate-200"><span>' + escapeHtml(opt) + '</span><b>' + c + ' คน</b></div>';
+        });
+        chartsBox.innerHTML += '<div class="bg-white p-5 rounded-2xl border border-slate-300"><h4 class="font-bold mb-2">' + (qIdx + 1) + '. ' + escapeHtml(q.text) + '</h4>' + bars + '</div>';
+      });
+    }
+
+    function setReportLevel(level) {
+      selectedReportLevel = level;
+      document.querySelectorAll('.level-filter-btn').forEach(btn => {
+        btn.className = btn.dataset.level === level
+          ? 'level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-indigo-600 text-white cursor-pointer'
+          : 'level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-white cursor-pointer';
+      });
+      populateRoomDropdown();
+      renderReportTable();
+    }
+
+    function populateRoomDropdown() {
+      const select = document.getElementById('reportRoomSelect');
+      const roomsSet = new Set();
+      appState.students.forEach(s => { if (s.room && (selectedReportLevel === 'ALL' || extractLevel(s.room) === selectedReportLevel)) roomsSet.add(s.room); });
+      const sorted = Array.from(roomsSet).sort();
+      select.innerHTML = '<option value="ALL">ทุกห้องเรียน (' + sorted.length + ' ห้อง)</option>' + sorted.map(r => '<option value="' + escapeHtml(r) + '">' + escapeHtml(r) + '</option>').join('');
+    }
+
+    function getFilteredReportRows() {
+      const roomFilter = document.getElementById('reportRoomSelect').value;
+      const statusFilter = document.getElementById('reportStatusSelect').value;
+      const searchFilter = document.getElementById('reportSearchInput').value.trim().toLowerCase();
+      return appState.students.filter(stu => {
+        if (selectedReportLevel !== 'ALL' && extractLevel(stu.room) !== selectedReportLevel) return false;
+        if (roomFilter !== 'ALL' && stu.room !== roomFilter) return false;
+        const resp = appState.responses.find(r => String(r.stid) === String(stu.stid));
+        if (statusFilter === 'SUBMITTED' && !resp) return false;
+        if (statusFilter === 'PENDING' && resp) return false;
+        if (searchFilter && !(stu.stid + ' ' + stu.name + ' ' + stu.surname).toLowerCase().includes(searchFilter)) return false;
+        return true;
+      }).map(stu => ({ student: stu, response: appState.responses.find(r => String(r.stid) === String(stu.stid)) || null }));
+    }
+
+    function renderReportTable() {
+      const rows = getFilteredReportRows();
+      const submittedCount = rows.filter(r => r.response).length;
+      document.getElementById('reportSummaryBar').innerHTML = 'ทั้งหมด <b>' + rows.length + '</b> คน | ตอบแล้ว <b class="text-emerald-700">' + submittedCount + '</b> คน | ยังไม่ตอบ <b class="text-amber-700">' + (rows.length - submittedCount) + '</b> คน';
+      document.getElementById('reportTableHead').innerHTML = '<th class="p-3">รหัส</th><th class="p-3">ชื่อ - นามสกุล</th><th class="p-3">ห้อง</th><th class="p-3">สถานะ</th>' + appState.questions.map((q, i) => '<th class="p-3">ข้อ ' + (i + 1) + '</th>').join('');
+      const tbody = document.getElementById('reportTableBody');
+      tbody.innerHTML = rows.map(({ student, response }) => {
+        const fullname = ((student.prefix || '') + (student.name || '') + ' ' + (student.surname || '')).trim();
+        const badge = response ? '<span class="text-emerald-700 font-semibold">ตอบแล้ว</span>' : '<span class="text-amber-600">ยังไม่ตอบ</span>';
+        const qCols = appState.questions.map(q => '<td class="p-3">' + (response ? escapeHtml(Array.isArray(response.answers[q.id]) ? response.answers[q.id].join(', ') : (response.answers[q.id] || '-')) : '-') + '</td>').join('');
+        return '<tr><td class="p-3 font-semibold">' + escapeHtml(student.stid) + '</td><td class="p-3">' + escapeHtml(fullname) + '</td><td class="p-3">' + escapeHtml(student.room) + '</td><td class="p-3">' + badge + '</td>' + qCols + '</tr>';
+      }).join('');
+    }
+
+    function exportReportCSV() {
+      const rows = getFilteredReportRows();
+      const headers = ['รหัส', 'ชื่อ', 'นามสกุล', 'ห้อง', 'สถานะ', ...appState.questions.map((q, i) => 'ข้อ ' + (i + 1))];
+      const csvLines = ['\uFEFF' + headers.join(',')];
+      rows.forEach(({ student, response }) => {
+        csvLines.push([student.stid, student.name, student.surname, student.room, response ? 'ตอบแล้ว' : 'ยังไม่ตอบ', ...appState.questions.map(q => response ? (response.answers[q.id] || '') : '')].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
+      });
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'รายงานสำรวจ_' + selectedReportLevel + '.csv';
+      a.click();
+    }
+
+    function extractLevel(roomStr) {
+      if (!roomStr) return 'อื่นๆ';
+      const m = String(roomStr).match(/(ปวช\.\d|ปวส\.\d)/);
+      return m ? m[1] : String(roomStr).split('/')[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      renderHeaderUI();
+      syncFromGoogleSheet(false);
+    });
+  </script>
+</body>
+</html>
