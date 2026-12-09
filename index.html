@@ -13,6 +13,11 @@
       background-color: #eef2ff;
       box-shadow: 0 0 0 1px #4f46e5;
     }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .popup-animate { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -68,7 +73,7 @@
       </section>
 
       <div id="studentSurveyContainer" style="display: none;" class="max-w-2xl mx-auto space-y-6">
-        <!-- ส่วนที่ 2: ข้อมูลนักศึกษา (รวมชื่อ-นามสกุลในคอลัมน์เดียวกัน) -->
+        <!-- ส่วนที่ 2: ข้อมูลนักศึกษา -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-300/80 p-6">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -82,7 +87,7 @@
           <div id="studentProfileGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
         </section>
 
-        <!-- ส่วนที่ 3: แบบสำรวจ (ตัวเลือก 1 คอลัมน์ + ช่องกรอกชัดเจน) -->
+        <!-- ส่วนที่ 3: แบบสำรวจ -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-300/80 p-6">
           <h2 class="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2">
             <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">3</span>
@@ -138,10 +143,10 @@
             <h2 class="text-xl font-bold text-slate-800">ระบบจัดการแบบสำรวจและรายงานผล</h2>
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-medium cursor-pointer">
+            <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-medium cursor-pointer transition">
               🔄 ดึงข้อมูลล่าสุด
             </button>
-            <button type="button" onclick="exitAdminMode()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs sm:text-sm font-medium cursor-pointer">
+            <button type="button" onclick="exitAdminMode()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs sm:text-sm font-medium cursor-pointer transition">
               ออกจากระบบ
             </button>
           </div>
@@ -186,7 +191,7 @@
       <div id="adminTab-reports" style="display: none;" class="admin-tab-content bg-white p-6 rounded-2xl border border-slate-300 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-lg font-bold text-slate-800">รายงานสรุปผลแยกตามระดับชั้นและห้องเรียน</h3>
-          <button type="button" onclick="exportReportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium cursor-pointer">Export (.CSV)</button>
+          <button type="button" onclick="exportReportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">Export (.CSV)</button>
         </div>
         <div class="flex flex-wrap gap-2" id="reportLevelFilters">
           <button type="button" onclick="setReportLevel('ALL')" data-level="ALL" class="level-filter-btn px-3 py-1.5 rounded-lg text-sm border bg-indigo-600 text-white cursor-pointer">ทั้งหมด</button>
@@ -218,7 +223,7 @@
       <div id="adminTab-surveyConfig" style="display: none;" class="admin-tab-content bg-white p-6 rounded-2xl border border-slate-300 space-y-5">
         <div class="flex items-center justify-between border-b border-slate-200 pb-4">
           <h3 class="text-lg font-bold text-slate-800">จัดการหัวข้อแบบสำรวจ (ชีต SurveyConfig)</h3>
-          <button type="button" onclick="openQuestionEditor()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium cursor-pointer">+ เพิ่มหัวข้อสำรวจใหม่</button>
+          <button type="button" onclick="openQuestionEditor()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium cursor-pointer">+ เพิ่มหัวข้อสำรวจใหม่</button>
         </div>
         <div id="inlineQuestionEditor" style="display: none;" class="p-5 rounded-xl bg-indigo-50 border-2 border-indigo-300 space-y-3">
           <h4 id="qEditorTitle" class="font-bold text-indigo-900">เพิ่มหัวข้อแบบสำรวจ</h4>
@@ -239,7 +244,7 @@
             </div>
             <div class="flex justify-end gap-2">
               <button type="button" onclick="document.getElementById('inlineQuestionEditor').style.display='none';" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm cursor-pointer">ยกเลิก</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer">บันทึกหัวข้อ</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">บันทึกหัวข้อ</button>
             </div>
           </form>
         </div>
@@ -270,7 +275,7 @@
                 <img id="adminBannerPreviewImg" src="" class="max-h-48 mx-auto object-contain" />
               </div>
             </div>
-            <button type="button" id="btnSaveHeader" onclick="saveHeaderConfig()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium cursor-pointer">
+            <button type="button" id="btnSaveHeader" onclick="saveHeaderConfig()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium cursor-pointer">
               บันทึก Header & ภาพลง Google Sheet
             </button>
           </div>
@@ -279,7 +284,7 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-300 space-y-4">
           <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-3">กำหนดคอลัมน์ข้อมูลนักศึกษาที่จะแสดง (ชีต data)</h3>
           <div id="columnToggleGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <button type="button" id="btnSaveColumns" onclick="saveColumnSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-medium cursor-pointer">
+          <button type="button" id="btnSaveColumns" onclick="saveColumnSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
             บันทึกการตั้งค่าคอลัมน์ลง Sheet
           </button>
         </div>
@@ -318,6 +323,94 @@
     let currentStudent = null;
     let isAdminLoggedIn = false;
     let selectedReportLevel = 'ALL';
+
+    // ==================== CUSTOM POPUP SYSTEM (แทนที่ alert และ confirm) ====================
+    function showPopup(message, title = 'แจ้งเตือน', type = 'success') {
+      const existing = document.getElementById('customAppPopup');
+      if (existing) existing.remove();
+
+      const theme = {
+        success: {
+          bg: 'bg-emerald-100', text: 'text-emerald-600', btn: 'bg-emerald-600 hover:bg-emerald-700',
+          icon: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+        },
+        warning: {
+          bg: 'bg-amber-100', text: 'text-amber-600', btn: 'bg-amber-600 hover:bg-amber-700',
+          icon: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
+        },
+        error: {
+          bg: 'bg-rose-100', text: 'text-rose-600', btn: 'bg-rose-600 hover:bg-rose-700',
+          icon: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>'
+        }
+      }[type] || {
+        bg: 'bg-indigo-100', text: 'text-indigo-600', btn: 'bg-indigo-600 hover:bg-indigo-700',
+        icon: '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+      };
+
+      const overlay = document.createElement('div');
+      overlay.id = 'customAppPopup';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+      overlay.innerHTML = `
+        <div class="popup-animate bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-200 space-y-4">
+          <div class="w-16 h-16 rounded-full ${theme.bg} ${theme.text} flex items-center justify-center mx-auto">
+            ${theme.icon}
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-xl font-bold text-slate-800">${escapeHtml(title)}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(message)}</p>
+          </div>
+          <div class="pt-2">
+            <button type="button" id="customPopupOkBtn"
+              class="w-full py-3 rounded-xl ${theme.btn} text-white font-semibold text-base shadow-sm cursor-pointer transition">
+              ตกลง
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const okBtn = document.getElementById('customPopupOkBtn');
+      okBtn.focus();
+      okBtn.onclick = () => overlay.remove();
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+    }
+
+    function showConfirmPopup(message, title = 'ยืนยันการทำรายการ', onConfirm) {
+      const existing = document.getElementById('customAppPopup');
+      if (existing) existing.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'customAppPopup';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+      overlay.innerHTML = `
+        <div class="popup-animate bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-200 space-y-4">
+          <div class="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-xl font-bold text-slate-800">${escapeHtml(title)}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(message)}</p>
+          </div>
+          <div class="pt-2 flex gap-3">
+            <button type="button" id="customConfirmCancelBtn"
+              class="flex-1 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer transition">
+              ยกเลิก
+            </button>
+            <button type="button" id="customConfirmOkBtn"
+              class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm cursor-pointer transition">
+              ยืนยัน
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      document.getElementById('customConfirmCancelBtn').onclick = () => overlay.remove();
+      document.getElementById('customConfirmOkBtn').onclick = () => {
+        overlay.remove();
+        if (onConfirm) onConfirm();
+      };
+    }
 
     function isGasEnvironment() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -370,7 +463,9 @@
         renderReportTable();
         renderAdminQuestionsList();
       }
-      if (showNotify) alert('ซิงค์ข้อมูลสำเร็จ (นักศึกษา ' + appState.students.length + ' คน)');
+      if (showNotify) {
+        showPopup('อัปเดตข้อมูลล่าสุดจาก Google Sheet เรียบร้อยแล้ว (นักศึกษาทั้งหมด ' + appState.students.length + ' คน)', 'ซิงค์ข้อมูลสำเร็จ', 'success');
+      }
     }
 
     function syncFromGoogleSheet(showNotify) {
@@ -460,12 +555,10 @@
       document.getElementById('studentSurveyContainer').style.display = 'block';
     }
 
-    // รวมชื่อ + นามสกุล อยู่ในคอลัมน์เดียวกัน
     function renderStudentProfile(student) {
       const grid = document.getElementById('studentProfileGrid');
       grid.innerHTML = '';
 
-      // 1. แสดงรหัสนักศึกษา (หากเปิดใช้งาน)
       if (appState.visibleColumns.stid) {
         grid.innerHTML += `
           <div class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-3">
@@ -474,7 +567,6 @@
           </div>`;
       }
 
-      // 2. รวมคำนำหน้า + ชื่อ + นามสกุล ไว้ในช่องเดียวกัน
       if (appState.visibleColumns.prefix || appState.visibleColumns.name || appState.visibleColumns.surname) {
         const prefixPart = appState.visibleColumns.prefix ? (student.prefix || '') : '';
         const namePart = appState.visibleColumns.name ? (student.name || '') : '';
@@ -488,7 +580,6 @@
           </div>`;
       }
 
-      // 3. แสดงคอลัมน์อื่นๆ ที่เปิดใช้งาน (ยกเว้น stid, prefix, name, surname ที่แสดงไปแล้ว)
       const skipKeys = new Set(['stid', 'prefix', 'name', 'surname']);
       COLUMN_META.forEach(col => {
         if (!skipKeys.has(col.key) && appState.visibleColumns[col.key]) {
@@ -504,7 +595,6 @@
       document.getElementById('alreadySubmittedBadge').style.display = existing ? 'inline-block' : 'none';
     }
 
-    // ตัวเลือกเรียงเป็น 1 คอลัมน์ และปรับขอบช่องกรอกข้อมูลให้ชัดเจน
     function renderSurveyForm(student) {
       const container = document.getElementById('surveyQuestionsContainer');
       container.innerHTML = '';
@@ -569,43 +659,47 @@
       for (const q of appState.questions) {
         if (q.type === 'checkbox') {
           const vals = Array.from(form.querySelectorAll('input[name="q_' + q.id + '"]:checked')).map(n => n.value);
-          if (q.required && vals.length === 0) { alert('กรุณาเลือกคำตอบอย่างน้อย 1 ข้อ'); return; }
+          if (q.required && vals.length === 0) {
+            showPopup('กรุณาเลือกคำตอบอย่างน้อย 1 ข้อในหัวข้อ "' + q.text + '"', 'ข้อมูลไม่ครบถ้วน', 'warning');
+            return;
+          }
           answers[q.id] = vals;
         } else {
           const el = form.querySelector('[name="q_' + q.id + '"]' + (q.type === 'radio' ? ':checked' : ''));
           answers[q.id] = el ? el.value.trim() : '';
         }
       }
-      if (!confirm('ยืนยันการบันทึกข้อมูลแบบสำรวจใช่หรือไม่?')) return;
 
-      const btn = document.getElementById('btnSubmitSurvey');
-      btn.disabled = true;
-      btn.textContent = 'กำลังบันทึก...';
+      showConfirmPopup('ต้องการยืนยันและบันทึกข้อมูลแบบสำรวจใช่หรือไม่?', 'ยืนยันการบันทึกข้อมูล', function() {
+        const btn = document.getElementById('btnSubmitSurvey');
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึก...';
 
-      const fullname = ((currentStudent.prefix || '') + (currentStudent.name || '') + ' ' + (currentStudent.surname || '')).trim();
-      const record = {
-        timestamp: new Date().toISOString(),
-        stid: String(currentStudent.stid),
-        fullname: fullname,
-        level: extractLevel(currentStudent.room),
-        room: currentStudent.room || '',
-        answers: answers
-      };
+        const fullname = ((currentStudent.prefix || '') + (currentStudent.name || '') + ' ' + (currentStudent.surname || '')).trim();
+        const record = {
+          timestamp: new Date().toISOString(),
+          stid: String(currentStudent.stid),
+          fullname: fullname,
+          level: extractLevel(currentStudent.room),
+          room: currentStudent.room || '',
+          answers: answers
+        };
 
-      saveDataToSheet(
-        { action: 'submitResponse', data: record },
-        function() {
-          btn.disabled = false;
-          btn.textContent = 'บันทึกแบบสำรวจ';
-          alert('บันทึกข้อมูลเรียบร้อยแล้ว!');
-          resetStudentSearch();
-        },
-        function(err) {
-          btn.disabled = false;
-          btn.textContent = 'บันทึกแบบสำรวจ';
-          alert('เกิดข้อผิดพลาด: ' + err.message);
-        }
-      );
+        saveDataToSheet(
+          { action: 'submitResponse', data: record },
+          function() {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกแบบสำรวจ';
+            showPopup('ระบบได้บันทึกข้อมูลการเข้าร่วมกิจกรรมของคุณเรียบร้อยแล้ว', 'บันทึกข้อมูลสำเร็จ', 'success');
+            resetStudentSearch();
+          },
+          function(err) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกแบบสำรวจ';
+            showPopup('เกิดข้อผิดพลาดในการบันทึก: ' + err.message, 'บันทึกไม่สำเร็จ', 'error');
+          }
+        );
+      });
     }
 
     function resetStudentSearch() {
@@ -683,7 +777,7 @@
           }
 
           if (dataUrl.length > 48000) {
-            alert('ไฟล์ภาพมีความละเอียดสูงเกินไป กรุณาฝากรูปบน Google Drive แล้วนำลิงก์มาวางแทน');
+            showPopup('ไฟล์ภาพมีความละเอียดสูงเกินขีดจำกัดของ Google Sheet กรุณาฝากรูปบน Google Drive แล้วนำลิงก์มาวางแทน', 'ไฟล์ภาพมีขนาดใหญ่เกินไป', 'warning');
             return;
           }
           document.getElementById('editHeaderBannerUrl').value = dataUrl;
@@ -703,8 +797,14 @@
         bannerUrl: document.getElementById('editHeaderBannerUrl').value.trim()
       };
       saveDataToSheet({ action: 'updateHeader', header: newHeader },
-        function() { btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet'; alert('บันทึกเรียบร้อยแล้ว'); },
-        function(err) { btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet'; alert('ผิดพลาด: ' + err.message); }
+        function() {
+          btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet';
+          showPopup('อัปเดตข้อความส่วนหัวและภาพประชาสัมพันธ์ลง Google Sheet เรียบร้อยแล้ว', 'บันทึกสำเร็จ', 'success');
+        },
+        function(err) {
+          btn.disabled = false; btn.textContent = 'บันทึก Header & ภาพลง Google Sheet';
+          showPopup('ไม่สามารถบันทึกข้อมูลได้: ' + err.message, 'เกิดข้อผิดพลาด', 'error');
+        }
       );
     }
 
@@ -714,8 +814,14 @@
       const newCols = {};
       document.querySelectorAll('#columnToggleGrid input[type="checkbox"]').forEach(cb => newCols[cb.dataset.colKey] = cb.checked);
       saveDataToSheet({ action: 'updateSettings', visibleColumns: newCols },
-        function() { btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet'; alert('บันทึกเรียบร้อยแล้ว'); },
-        function(err) { btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet'; alert('ผิดพลาด: ' + err.message); }
+        function() {
+          btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet';
+          showPopup('บันทึกการตั้งค่าการแสดงคอลัมน์ลง Google Sheet เรียบร้อยแล้ว', 'บันทึกสำเร็จ', 'success');
+        },
+        function(err) {
+          btn.disabled = false; btn.textContent = 'บันทึกการตั้งค่าคอลัมน์ลง Sheet';
+          showPopup('ไม่สามารถบันทึกข้อมูลได้: ' + err.message, 'เกิดข้อผิดพลาด', 'error');
+        }
       );
     }
 
@@ -764,14 +870,23 @@
       if (idx >= 0) appState.questions[idx] = newObj; else appState.questions.push(newObj);
       document.getElementById('inlineQuestionEditor').style.display = 'none';
       renderAdminQuestionsList();
-      saveDataToSheet({ action: 'updateQuestions', questions: appState.questions }, function() { alert('บันทึกหัวข้อเรียบร้อย'); });
+      saveDataToSheet(
+        { action: 'updateQuestions', questions: appState.questions },
+        function() { showPopup('บันทึกหัวข้อแบบสำรวจลง Google Sheet เรียบร้อยแล้ว', 'บันทึกหัวข้อเรียบร้อย', 'success'); },
+        function(err) { showPopup('ไม่สามารถบันทึกหัวข้อได้: ' + err.message, 'เกิดข้อผิดพลาด', 'error'); }
+      );
     }
 
     function deleteQuestion(qId) {
-      if (!confirm('ยืนยันการลบหัวข้อนี้?')) return;
-      appState.questions = appState.questions.filter(q => q.id !== qId);
-      renderAdminQuestionsList();
-      saveDataToSheet({ action: 'updateQuestions', questions: appState.questions }, function() { alert('ลบเรียบร้อย'); });
+      showConfirmPopup('ต้องการลบหัวข้อแบบสำรวจนี้ใช่หรือไม่?', 'ยืนยันการลบหัวข้อ', function() {
+        appState.questions = appState.questions.filter(q => q.id !== qId);
+        renderAdminQuestionsList();
+        saveDataToSheet(
+          { action: 'updateQuestions', questions: appState.questions },
+          function() { showPopup('ลบหัวข้อแบบสำรวจเรียบร้อยแล้ว', 'ลบข้อมูลสำเร็จ', 'success'); },
+          function(err) { showPopup('ไม่สามารถลบหัวข้อได้: ' + err.message, 'เกิดข้อผิดพลาด', 'error'); }
+        );
+      });
     }
 
     function renderDashboard() {
